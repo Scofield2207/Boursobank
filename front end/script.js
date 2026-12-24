@@ -7,8 +7,9 @@ const totalRepaidValue = document.querySelector("#total-repaid-value");
 const totalInterestValue = document.querySelector("#total-interest-value");
 const rateNote = document.querySelector(".simulation-rate-note");
 const annualRateValue = document.querySelector("#annual-rate-value");
-const annualRateFaq = document.querySelector("#annual-rate-faq");
 const annualRateDisclaimer = document.querySelector("#annual-rate-disclaimer");
+const supabaseStatus = document.querySelector("#supabase-content-status");
+const supabaseConfig = window.supabasePublicConfig;
 const menuToggle = document.querySelector(".menu-toggle");
 const mainNav = document.querySelector("#main-nav");
 const languageToggle = document.querySelector("#language-toggle");
@@ -36,7 +37,8 @@ let formatRate = new Intl.NumberFormat(siteTranslations.locales.fr, {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
-const annualRate = Number(rateNote.dataset.annualRate);
+let annualRate = Number(rateNote.dataset.annualRate);
+let remoteContent = null;
 const localeIndexes = { en: 0, es: 1, de: 2 };
 const translatableTextNodes = [];
 const translatableAttributes = [];
@@ -62,6 +64,183 @@ function translate(source, locale = currentLocale) {
   if (locale === "fr") return source;
   const translation = siteTranslations.strings[source];
   return translation ? translation[localeIndexes[locale]] : source;
+}
+
+function renderSupabaseContent() {
+  if (!remoteContent) return;
+
+  remoteContent.loans.forEach((loan) => {
+    const card = document.querySelector(`[data-loan-slug="${loan.slug}"]`);
+    const finderButton = document.querySelector(`[data-loan-target="${loan.slug}"]`);
+    if (!card || !finderButton) return;
+
+    card.querySelector(".loan-type").textContent = translate(loan.category);
+    card.querySelector("h3").textContent = translate(loan.title);
+    card.querySelector("img").alt = translate(loan.image_alt);
+    finderButton.textContent = translate(loan.finder_label);
+    finderButton.dataset.loanName = loan.title;
+
+    const comparisonParagraphs = card.querySelectorAll(".loan-comparison p");
+    const [purposeParagraph, compareParagraph] = comparisonParagraphs;
+    const purposeLabel = document.createElement("strong");
+    purposeLabel.textContent = translate(loan.purpose_label);
+    purposeParagraph.replaceChildren(
+      purposeLabel,
+      document.createTextNode(` ${translate(loan.purpose_text)}`),
+    );
+
+    const compareLabel = document.createElement("strong");
+    compareLabel.textContent = translate(loan.compare_label);
+    compareParagraph.replaceChildren(
+      compareLabel,
+      document.createTextNode(` ${translate(loan.compare_text)}`),
+    );
+  });
+
+  remoteContent.faqs.forEach((faq) => {
+    const detail = document.querySelector(`[data-faq-slug="${faq.slug}"]`);
+    if (!detail) return;
+
+    const summary = detail.querySelector("summary");
+    const marker = summary.querySelector("span");
+    summary.replaceChildren(document.createTextNode(`${translate(faq.question)} `), marker);
+
+    const answer = translate(faq.answer);
+    const answerElement = detail.querySelector("p");
+    if (answer.includes("{rate}")) {
+      const [beforeRate, afterRate] = answer.split("{rate}");
+      const rateElement = document.createElement("span");
+      rateElement.id = "annual-rate-faq";
+      rateElement.textContent = `${formatRate.format(annualRate * 100)} %`;
+      answerElement.replaceChildren(
+        document.createTextNode(beforeRate),
+        rateElement,
+        document.createTextNode(afterRate),
+      );
+    } else {
+      answerElement.textContent = answer;
+    }
+  });
+}
+
+function setSupabaseStatus(message) {
+  supabaseStatus.textContent = translate(message);
+}
+
+async function fetchSupabaseRows(table, columns, filters) {
+  const projectUrl = new URL(supabaseConfig.projectUrl);
+  if (
+    projectUrl.protocol !== "https:" ||
+    !projectUrl.hostname.endsWith(".supabase.co") ||
+    projectUrl.pathname !== "/"
+  ) {
+    throw new Error("Supabase projectUrl must be an HTTPS Supabase project URL.");
+  }
+
+  const endpoint = new URL(`rest/v1/${table}`, projectUrl);
+  endpoint.searchParams.set("select", columns);
+  Object.entries(filters).forEach(([key, value]) => {
+    endpoint.searchParams.set(key, value);
+  });
+
+  const response = await fetch(endpoint, {
+    headers: {
+      apikey: supabaseConfig.publishableKey,
+      Authorization: `Bearer ${supabaseConfig.publishableKey}`,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Supabase request for ${table} failed (${response.status}).`);
+  }
+
+  const rows = await response.json();
+  if (!Array.isArray(rows)) {
+    throw new TypeError(`Supabase response for ${table} was not a list.`);
+  }
+
+  return rows;
+}
+
+function validateSupabaseContent(loans, faqs, settings) {
+  const expectedLoanSlugs = new Set(
+    [...document.querySelectorAll(".loan-card")].map((card) => card.dataset.loanSlug),
+  );
+  const expectedFaqSlugs = new Set(
+    [...document.querySelectorAll(".faq-list details")].map((detail) => detail.dataset.faqSlug),
+  );
+  const requiredLoanFields = [
+    "slug", "category", "title", "finder_label", "image_alt",
+    "purpose_label", "purpose_text", "compare_label", "compare_text",
+  ];
+  const requiredFaqFields = ["slug", "question", "answer"];
+
+  if (
+    loans.length !== expectedLoanSlugs.size ||
+    loans.some((loan) =>
+      !expectedLoanSlugs.has(loan.slug) ||
+      requiredLoanFields.some((field) => typeof loan[field] !== "string" || !loan[field].trim()),
+    )
+  ) {
+    throw new Error("Supabase loan catalog is incomplete or has an invalid shape.");
+  }
+
+  if (
+    faqs.length !== expectedFaqSlugs.size ||
+    faqs.some((faq) =>
+      !expectedFaqSlugs.has(faq.slug) ||
+      requiredFaqFields.some((field) => typeof faq[field] !== "string" || !faq[field].trim()),
+    )
+  ) {
+    throw new Error("Supabase FAQ is incomplete or has an invalid shape.");
+  }
+
+  if (settings.length !== 1) {
+    throw new Error("Supabase illustrative rate setting is missing or ambiguous.");
+  }
+
+  const rate = Number(settings[0].value);
+  if (!Number.isFinite(rate) || rate <= 0 || rate > 1) {
+    throw new Error("Supabase illustrative annual rate must be greater than 0 and no more than 100%.");
+  }
+
+  return rate;
+}
+
+async function loadSupabaseContent() {
+  if (!supabaseConfig?.projectUrl || !supabaseConfig?.publishableKey) {
+    setSupabaseStatus(
+      "Supabase n’est pas configuré ; le contenu local de démonstration reste affiché.",
+    );
+    return;
+  }
+
+  try {
+    const [loans, faqs, settings] = await Promise.all([
+      fetchSupabaseRows("loan_catalog", "slug,category,title,finder_label,image_alt,purpose_label,purpose_text,compare_label,compare_text,sort_order", {
+        is_published: "eq.true",
+        order: "sort_order.asc",
+      }),
+      fetchSupabaseRows("faq_items", "slug,question,answer,sort_order", {
+        is_published: "eq.true",
+        order: "sort_order.asc",
+      }),
+      fetchSupabaseRows("site_settings", "setting_key,value", {
+        setting_key: "eq.illustrative_annual_rate",
+      }),
+    ]);
+
+    annualRate = validateSupabaseContent(loans, faqs, settings);
+    rateNote.dataset.annualRate = String(annualRate);
+    remoteContent = { loans, faqs };
+    applyLocale(currentLocale);
+    setSupabaseStatus("Contenu chargé depuis Supabase (catalogue, FAQ et taux indicatif).");
+  } catch (error) {
+    console.error("Could not load public Supabase content.", error);
+    setSupabaseStatus(
+      "Impossible de charger le contenu Supabase. Le contenu local reste affiché ; consultez la console pour le détail.",
+    );
+  }
 }
 
 function updateProjectStatus() {
@@ -124,8 +303,10 @@ function applyLocale(locale) {
 
   const rateLabel = `${formatRate.format(annualRate * 100)} %`;
   annualRateValue.textContent = rateLabel;
-  annualRateFaq.textContent = rateLabel;
   annualRateDisclaimer.textContent = rateLabel;
+  renderSupabaseContent();
+  const annualRateFaq = document.querySelector("#annual-rate-faq");
+  if (annualRateFaq) annualRateFaq.textContent = rateLabel;
 
   updateEstimate();
   updateProjectStatus();
@@ -325,3 +506,4 @@ if ("IntersectionObserver" in window && mobileStickyCta) {
 }
 
 applyLocale("fr");
+loadSupabaseContent();

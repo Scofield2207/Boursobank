@@ -571,6 +571,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 .project-options button:hover, .profile-filters button:hover { border-color: var(--green); transform: translateY(-1px); }
 .project-options button[aria-pressed="true"], .profile-filters button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
 .project-finder-status { grid-column: 2; margin: -4px 0 0; color: #64748b; font-size: 10px; line-height: 1.5; }
+.supabase-content-status { min-height: 18px; margin: 0 0 12px; color: #718198; font-size: 10px; line-height: 1.5; }
 .loan-card { scroll-margin-top: 105px; }
 .loan-card.is-selected { border-color: var(--green); box-shadow: 0 0 0 3px #e5007d1c, 0 18px 42px #10233f18; }
 .loan-comparison { display: grid; gap: 12px; margin: 0 0 18px; }

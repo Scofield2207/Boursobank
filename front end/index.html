@@ -17,6 +17,7 @@
     />
     <link rel="stylesheet" href="styles.css?v=loans-pink" />
     <script src="translations.js?v=loans-pink" defer></script>
+    <script src="supabase-config.js" defer></script>
     <script src="script.js" defer></script>
   </head>
   <body>
@@ -114,8 +115,9 @@
           </div>
           <p class="project-finder-status" id="project-finder-status" aria-live="polite">Les produits, conditions et critères d’éligibilité varient selon les organismes prêteurs.</p>
         </div>
+        <p class="supabase-content-status" id="supabase-content-status" aria-live="polite" aria-atomic="true"></p>
         <div class="loan-grid">
-          <article class="loan-card" id="pret-scolaire">
+          <article class="loan-card" id="pret-scolaire" data-loan-slug="pret-scolaire">
             <img src="https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="Une élève travaille à son bureau avec ses cahiers ouverts" loading="lazy" />
             <div class="loan-card-copy">
               <span class="loan-type">ÉTUDES &amp; FORMATION</span>
@@ -127,7 +129,7 @@
               <a class="loan-link" href="#simulateur">Estimer un exemple <span aria-hidden="true">→</span></a>
             </div>
           </article>
-          <article class="loan-card" id="pret-immobilier">
+          <article class="loan-card" id="pret-immobilier" data-loan-slug="pret-immobilier">
             <img src="https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="Une famille profite d’un moment ensemble, symbole d’un nouveau foyer" loading="lazy" />
             <div class="loan-card-copy">
               <span class="loan-type">ACHAT D’UN LOGEMENT</span>
@@ -139,7 +141,7 @@
               <a class="loan-link" href="#simulateur">Estimer un exemple <span aria-hidden="true">→</span></a>
             </div>
           </article>
-          <article class="loan-card" id="pret-hypothecaire">
+          <article class="loan-card" id="pret-hypothecaire" data-loan-slug="pret-hypothecaire">
             <img src="https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="Des personnes échangent autour de documents pour un financement immobilier" loading="lazy" />
             <div class="loan-card-copy">
               <span class="loan-type">BIEN IMMOBILIER EN GARANTIE</span>
@@ -151,7 +153,7 @@
               <a class="loan-link" href="#simulateur">Estimer un exemple <span aria-hidden="true">→</span></a>
             </div>
           </article>
-          <article class="loan-card" id="pret-vehicule">
+          <article class="loan-card" id="pret-vehicule" data-loan-slug="pret-vehicule">
             <img src="https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="Une conductrice au volant, illustrant l’achat et l’usage d’un véhicule" loading="lazy" />
             <div class="loan-card-copy">
               <span class="loan-type">ACHAT D’UN VÉHICULE</span>
@@ -163,7 +165,7 @@
               <a class="loan-link" href="#simulateur">Estimer un exemple <span aria-hidden="true">→</span></a>
             </div>
           </article>
-          <article class="loan-card" id="pret-projet">
+          <article class="loan-card" id="pret-projet" data-loan-slug="pret-projet">
             <img src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="Des amis réunis autour d’un projet et d’un moment partagé" loading="lazy" />
             <div class="loan-card-copy">
               <span class="loan-type">PROJETS PERSONNELS</span>
@@ -387,23 +389,23 @@
           <a class="text-link" href="#contact">Encore une question ? <span aria-hidden="true">→</span></a>
         </div>
         <div class="faq-list">
-          <details>
+          <details data-faq-slug="simulation-gratuite">
             <summary>La simulation est-elle gratuite ? <span aria-hidden="true">+</span></summary>
             <p>Oui, la simulation présentée sur cette page est gratuite et sans engagement. Elle donne une estimation indicative, pas une offre de crédit.</p>
           </details>
-          <details>
+          <details data-faq-slug="delai-reponse">
             <summary>Quel est le délai pour obtenir une réponse ? <span aria-hidden="true">+</span></summary>
             <p>Le délai peut varier selon votre situation et les informations nécessaires à l’étude de votre dossier. Une éventuelle réponse de principe ne vaut pas accord définitif.</p>
           </details>
-          <details>
+          <details data-faq-slug="documents">
             <summary>Quels documents peuvent être demandés ? <span aria-hidden="true">+</span></summary>
             <p>Des justificatifs d’identité, de domicile et de revenus peuvent notamment être nécessaires. La liste exacte dépend de votre dossier et vous serait communiquée lors de la demande.</p>
           </details>
-          <details>
+          <details data-faq-slug="remboursement-anticipe">
             <summary>Puis-je rembourser mon prêt par anticipation ? <span aria-hidden="true">+</span></summary>
             <p>Les modalités de remboursement anticipé dépendent du contrat et de la réglementation applicable. Elles doivent être vérifiées dans les conditions contractuelles avant toute décision.</p>
           </details>
-          <details>
+          <details data-faq-slug="taux-simulateur">
             <summary>Le résultat du simulateur est-il une offre BoursoBank ? <span aria-hidden="true">+</span></summary>
             <p>Non. Il s’agit d’un exemple pédagogique calculé avec un taux hypothétique de <span id="annual-rate-faq">2,2 %</span>, hors assurance. Il ne reflète pas les conditions réelles et ne garantit pas l’acceptation d’une demande. Consultez le site officiel pour les taux et conditions à jour.</p>
           </details>
